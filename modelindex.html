@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>腰椎骨质疏松风险预测模型 · Shao LumbarOsteoRisk Model</title>
+<style>
+  :root {
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --ink: #172b3a;
+    --muted: #5c7285;
+    --line: #dce5ee;
+    --primary: #0f5c6e;
+    --primary-dark: #0a4554;
+    --accent: #e8f4f6;
+    --high: #c0392b;
+    --high-bg: #fdf0ed;
+    --borderline: #b9770e;
+    --borderline-bg: #fef7e8;
+    --low: #1e7a4d;
+    --low-bg: #edf8f1;
+    --warn: #6c4ea8;
+    --warn-bg: #f4f0fb;
+    --na: #4b6478;
+    --na-bg: #eef3f7;
+    --shadow: 0 10px 30px rgba(15, 45, 65, .07);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #eef4f8 0%, var(--bg) 48%, #f7f9fc 100%);
+    color: var(--ink);
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 13px; flex: none;
+    background: linear-gradient(135deg, var(--primary), #26879b);
+    color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 700;
+    box-shadow: 0 6px 16px rgba(15, 92, 110, .22);
+  }
+  h1 { margin: 0; font-size: 1.45rem; letter-spacing: .2px; }
+  .subtitle { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  .lang-switch {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 3px; box-shadow: 0 2px 8px rgba(15, 45, 65, .04);
+  }
+  .lang-switch button {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    padding: 6px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+    transition: .15s ease;
+  }
+  .lang-switch button.active { background: var(--primary); color: #fff; }
+
+  .range-banner {
+    background: var(--accent); border: 1px solid #c9e4e9; border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 20px; display: flex; gap: 10px; align-items: flex-start;
+    color: #0c4a58; font-size: .9rem;
+  }
+  .range-banner .icon { font-size: 1.05rem; line-height: 1.4; }
+  .range-banner strong { font-weight: 700; }
+  .range-banner .en { display: block; font-size: .82rem; opacity: .82; margin-top: 2px; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 22px 24px;
+  }
+  .card-title {
+    margin: 0 0 4px; font-size: 1.06rem; font-weight: 700; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: ""; width: 4px; height: 18px; border-radius: 3px; background: var(--primary);
+  }
+  .card-desc { margin: 0 0 18px; color: var(--muted); font-size: .83rem; }
+
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  .field.full { grid-column: 1 / -1; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+  .label-en { color: var(--muted); font-weight: 400; font-size: .78rem; margin-left: 4px; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  input, select {
+    width: 100%; padding: 10px 12px; border: 1px solid #ccd8e3; border-radius: 9px;
+    font-size: .95rem; color: var(--ink); background: #fbfdff; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 92, 110, .12); background: #fff; }
+  .input-wrap.has-unit input { padding-right: 62px; }
+  .unit {
+    position: absolute; right: 11px; color: var(--muted); font-size: .78rem;
+    pointer-events: none; background: #fbfdff; padding-left: 4px;
+  }
+  .field-hint { margin-top: 4px; font-size: .74rem; color: var(--muted); }
+
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .btn {
+    border: 0; border-radius: 9px; padding: 11px 22px; font-size: .94rem; font-weight: 600;
+    cursor: pointer; transition: .15s ease;
+  }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(15, 92, 110, .2); }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-ghost { background: #eef3f7; color: var(--ink); }
+  .btn-ghost:hover { background: #e2ebf2; }
+
+  .result { min-height: 320px; display: flex; flex-direction: column; }
+  .placeholder { color: var(--muted); font-size: .9rem; text-align: center; margin: auto 0; padding: 30px 10px; }
+  .placeholder .mark { font-size: 2rem; opacity: .45; display: block; margin-bottom: 8px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    padding: 5px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .3px;
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .state-DXA_PRIORITY { color: var(--high); background: var(--high-bg); }
+  .state-BORDERLINE_REVIEW { color: var(--borderline); background: var(--borderline-bg); }
+  .state-NO_MODEL_PRIORITY { color: var(--low); background: var(--low-bg); }
+  .state-OUT_OF_RANGE { color: var(--warn); background: var(--warn-bg); }
+  .state-AGE_NOT_APPLICABLE, .state-INVALID_INPUT { color: var(--na); background: var(--na-bg); }
+
+  .prob-block { margin: 16px 0 14px; }
+  .prob-label { font-size: .82rem; color: var(--muted); }
+  .prob-value { font-size: 2.9rem; font-weight: 750; line-height: 1.15; letter-spacing: -1px; }
+  .prob-raw { font-size: .78rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace; margin-top: 2px; }
+  .message-box {
+    border-radius: 11px; padding: 13px 15px; border: 1px solid transparent; font-size: .9rem;
+  }
+  .message-box .primary { font-weight: 600; }
+  .message-box .secondary { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.12); font-size: .84rem; opacity: .9; }
+  .message-box .lang-tag { font-size: .7rem; font-weight: 700; opacity: .65; letter-spacing: .5px; margin-right: 6px; }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px;
+  }
+  .metric { background: #f7fafc; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+  .metric .k { font-size: .7rem; color: var(--muted); }
+  .metric .v { font-size: .92rem; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+
+  details.raw-json { margin-top: 14px; font-size: .78rem; color: var(--muted); }
+  details.raw-json summary { cursor: pointer; user-select: none; }
+  details.raw-json pre {
+    background: #f5f8fb; border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 8px 0 0;
+    font-family: ui-monospace, Consolas, monospace; color: var(--ink); line-height: 1.4;
+  }
+
+  .legend {
+    margin-top: 20px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 20px; box-shadow: var(--shadow);
+  }
+  .legend h2 { margin: 0 0 10px; font-size: .95rem; }
+  .legend-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 680px) { .legend-items { grid-template-columns: 1fr; } }
+  .legend-item { display: flex; gap: 10px; align-items: flex-start; font-size: .82rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+  .legend-item .t { font-weight: 700; display: block; }
+  .legend-item .d { color: var(--muted); }
+  .formula {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+    font-size: .8rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace;
+    overflow-x: auto; white-space: nowrap;
+  }
+  footer { text-align: center; color: var(--muted); font-size: .76rem; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">L</div>
+      <div>
+        <h1 data-i18n="title"></h1>
+        <p class="subtitle" data-i18n="subtitle"></p>
+      </div>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" id="btnZh" class="active" data-lang="zh">中文</button>
+      <button type="button" id="btnEn" data-lang="en">English</button>
+    </div>
+  </header>
+
+  <div class="range-banner">
+    <span class="icon" aria-hidden="true">ⓘ</span>
+    <div>
+      <strong data-i18n="rangeZh"></strong>
+      <span class="en" data-i18n="rangeEn"></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2 class="card-title" data-i18n="inputTitle"></h2>
+      <p class="card-desc" data-i18n="inputDesc"></p>
+      <form id="riskForm" novalidate>
+        <div class="fields">
+          <div class="field full">
+            <label for="name"><span data-i18n="f_name"></span><span class="label-en" data-i18n="f_name_en"></span></label>
+            <input id="name" name="name" type="text" autocomplete="name" maxlength="100" data-i18n-placeholder="p_name" />
+          </div>
+          <div class="field">
+            <label for="age"><span data-i18n="f_age"></span><span class="label-en" data-i18n="f_age_en"></span></label>
+            <div class="input-wrap has-unit"><input id="age" name="age" type="number" step="1" min="1" max="120" data-i18n-placeholder="p_age" /><span class="unit" data-i18n="u_age"></span></div>
+          </div>
+          <div class="field">
+            <label for="sex"><span data-i18n="f_sex"></span><span class="label-en" data-i18n="f_sex_en"></span></label>
+            <select id="sex" name="sex" required>
+              <option value="" data-i18n="p_sex"></option>
+              <option value="0" data-i18n="sex_female"></option>
+              <option value="1" data-i18n="sex_male"></option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="height"><span data-i18n="f_height"></span><span class="label-en" data-i18n="f_height_en"></span></label>
+            <div class="input-wrap has-unit"><input id="height" name="height" type="number" step="0.1" min="1" data-i18n-placeholder="p_height" /><span class="unit">cm</span></div>
+          </div>
+          <div class="field">
+            <label for="weight"><span data-i18n="f_weight"></span><span class="label-en" data-i18n="f_weight_en"></span></label>
+            <div class="input-wrap has-unit"><input id="weight" name="weight" type="number" step="0.1" min="1" data-i18n-placeholder="p_weight" /><span class="unit">kg</span></div>
+          </div>
+          <div class="field">
+            <label for="albumin"><span data-i18n="f_albumin"></span><span class="label-en" data-i18n="f_albumin_en"></span></label>
+            <div class="input-wrap has-unit"><input id="albumin" name="albumin" type="number" step="0.1" min="0" data-i18n-placeholder="p_albumin" /><span class="unit">g/L</span></div>
+            <div class="field-hint" data-i18n="hint_albumin"></div>
+          </div>
+          <div class="field">
+            <label for="alp"><span data-i18n="f_alp"></span><span class="label-en" data-i18n="f_alp_en"></span></label>
+            <div class="input-wrap has-unit"><input id="alp" name="alp" type="number" step="0.1" min="0" data-i18n-placeholder="p_alp" /><span class="unit">U/L</span></div>
+            <div class="field-hint" data-i18n="hint_alp"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" data-i18n="btn_calc"></button>
+          <button class="btn btn-ghost" type="reset" id="btnReset" data-i18n="btn_reset"></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card result" aria-live="polite">
+      <h2 class="card-title" data-i18n="resultTitle"></h2>
+      <p class="card-desc" data-i18n="resultDesc"></p>
+      <div id="resultBody" style="flex:1; display:flex; flex-direction:column;"></div>
+    </section>
+  </div>
+
+  <section class="legend">
+    <h2 data-i18n="legendTitle"></h2>
+    <div class="legend-items">
+      <div class="legend-item">
+        <span class="dot" style="background:var(--high)"></span>
+        <div><span class="t" data-i18n="lg_high_t"></span><span class="d" data-i18n="lg_high_d"></span></div>
+      </div>
+      <div class="legend-item">
+        <span class="dot" style="background:var(--borderline)"></span>
+        <div><span class="t" data-i18n="lg_mid_t"></span><span class="d" data-i18n="lg_mid_d"></span></div>
+      </div>
+      <div class="legend-item">
+        <span class="dot" style="background:var(--low)"></span>
+        <div><span class="t" data-i18n="lg_low_t"></span><span class="d" data-i18n="lg_low_d"></span></div>
+      </div>
+    </div>
+
+  </section>
+
+  <footer data-i18n="footer"></footer>
+</div>
+
+<script type="application/json" id="model-data-fallback">
+{"model":"Shao LumbarOsteoRisk Model","coefficients":{"intercept":0.66635,"age":0.05014,"sex":-1.63741,"bmi":-0.18782,"lnAar":-0.86811},"sampleRange":{"ageMin":50,"ageMax":90,"bmiMin":15.8,"bmiMax":32.9},"validation":{"ageMaxPlausible":120,"heightMinCm":50,"heightMaxCm":260,"weightMinKg":20,"weightMaxKg":300,"albuminMinGL":8,"albuminMaxGL":80,"alpMinUL":10,"alpMaxUL":2000},"thresholds":{"dxaPriority":0.33,"noModelPriority":0.27},"messages":{"invalidInput":{"zh":"输入有误：{reason}。","en":"Invalid input: {reason}."},"reasons":{"INVALID_NAME":{"zh":"请填写姓名","en":"the patient name is required"},"MISSING_FIELD":{"zh":"缺少必填字段","en":"a required field is missing"},"NOT_A_NUMBER":{"zh":"数值字段必须为有效数字或性别选择无效","en":"numeric fields must be valid numbers and sex must be selected"},"NON_POSITIVE":{"zh":"白蛋白、ALP、身高、体重及 BMI 均须大于 0","en":"albumin, ALP, height, weight and BMI must all be > 0"},"UNIT_ERROR":{"zh":"单位错误：身高须用 cm、体重须用 kg、白蛋白须用 g/L、ALP 须用 U/L","en":"unit error: height in cm, weight in kg, albumin in g/L, ALP in U/L"},"INVALID_AGE":{"zh":"年龄须为 1–120 之间的有效数字","en":"age must be a valid number between 1 and 120"}},"AGE_NOT_APPLICABLE":{"zh":"本模型仅适用于年龄≥50岁人群，当前不能据此生成双光子骨密度DXA优先级建议。","en":"This model is applicable only to individuals aged ≥50 years; a DXA prioritization recommendation cannot be generated based on the current input."},"OUT_OF_RANGE":{"zh":"部分输入超出模型主要建模样本范围，概率仅供医生参考，请人工复核。","en":"Some inputs fall outside the main modeling sample range; the predicted probability is for physician reference only and requires manual review."},"DXA_PRIORITY":{"zh":"预测概率 ≥ 33%。建议优先安排双光子骨密度DXA，并结合临床指征决定。。","en":"Predicted probability ≥ 33%: DXA is recommended to be prioritized, in conjunction with clinical indications."},"BORDERLINE_REVIEW":{"zh":"预测概率介于 27% 与 33% 之间，模型不能给出明确的优先级区分。建议由医生结合骨折史、症状及其他危险因素复核。","en":"Predicted probability between 27% and 33% (borderline): and the model cannot provide a clear prioritization classification. A physician should review the result in conjunction with fracture history, symptoms, and other risk factors."},"NO_MODEL_PRIORITY":{"zh":"预测概率 ≤ 27%，当前结果未触发模型优先检查建议，但不代表不需要双光子骨密度DXA。存在明确临床指征时仍应检查。","en":"Predicted probability ≤ 27%:  The current result does not trigger a model-based priority recommendation for examination, but this does not imply that DXA is not indicated. DXA should still be performed when there is a clear clinical indication."}}}
+</script>
+<script>
+const I18N = {
+  zh: {
+    title: "腰椎骨质疏松风险预测模型",
+    subtitle: "Shao LumbarOsteoRisk Model · 临床辅助预测",
+    rangeZh: "主要建模样本范围：年龄 50–90 岁、BMI 15.8–32.9 kg/m²",
+    rangeEn: "Main modeling sample range: age 50–90 years, BMI 15.8–32.9 kg/m²",
+    inputTitle: "患者信息与检验指标",
+    inputDesc: "请按标注单位填写全部字段；BMI 由身高（cm）与体重（kg）自动计算。",
+    f_name: "姓名", f_name_en: "Name", p_name: "请输入患者姓名",
+    f_age: "年龄", f_age_en: "Age", p_age: "例如 68", u_age: "岁",
+    f_sex: "性别", f_sex_en: "Sex", p_sex: "请选择性别",
+    sex_female: "女 / Female（0）", sex_male: "男 / Male（1）",
+    f_height: "身高", f_height_en: "Height", p_height: "例如 165",
+    f_weight: "体重", f_weight_en: "Weight", p_weight: "例如 62",
+    f_albumin: "白蛋白", f_albumin_en: "Albumin", p_albumin: "例如 40",
+    hint_albumin: "单位 g/L（请勿填 g/dL）",
+    f_alp: "碱性磷酸酶", f_alp_en: "ALP", p_alp: "例如 85",
+    hint_alp: "单位 U/L（请勿填 kU/L）",
+    btn_calc: "计算预测风险", btn_reset: "重置",
+    resultTitle: "预测结果", resultDesc: "中英文双语输出；页面概率保留 1 位百分比小数，接口原始值保留 6 位小数。",
+    probLabel: "预测概率 / Predicted probability",
+    rawLabel: "接口原始值 / API raw value",
+    primaryLang: "中文结果", secondaryLang: "English result",
+    metrics: ["BMI (kg/m²)", "AAR (Alb/ALP)", "z 值"],
+    apiDetails: "查看接口原始 JSON / API raw JSON",
+    placeholder: "填写左侧信息后点击「计算预测风险」查看结果。",
+    legendTitle: "决策阈值 / Decision thresholds",
+    lg_high_t: "p ≥ 33% · DXA_PRIORITY", lg_high_d: "建议优先安排 DXA 骨密度检查",
+    lg_mid_t: "27% < p < 33% · BORDERLINE_REVIEW", lg_mid_d: "临界区间，建议医生复核评估",
+    lg_low_t: "p ≤ 27% · NO_MODEL_PRIORITY", lg_low_d: "不作为 DXA 优先检查依据，常规随访",
+    footer: "本模型仅供临床辅助参考，不能替代医生诊断；超出建模范围或年龄 < 50 岁时需人工复核。",
+    dataError: "本地静态数据读取失败，请检查 model-data.json 文件。"
+  },
+  en: {
+    title: "Lumbar Osteoporosis Risk Prediction Model",
+    subtitle: "Shao LumbarOsteoRisk Model · Clinical decision support",
+    rangeZh: "主要建模样本范围：年龄 50–90 岁、BMI 15.8–32.9 kg/m²",
+    rangeEn: "Main modeling sample range: age 50–90 years, BMI 15.8–32.9 kg/m²",
+    inputTitle: "Patient Information & Labs",
+    inputDesc: "Complete all fields in the stated units; BMI is derived from height (cm) and weight (kg).",
+    f_name: "Name", f_name_en: "姓名", p_name: "Enter patient name",
+    f_age: "Age", f_age_en: "年龄", p_age: "e.g. 68", u_age: "yrs",
+    f_sex: "Sex", f_sex_en: "性别", p_sex: "Select sex",
+    sex_female: "Female（0）", sex_male: "Male（1）",
+    f_height: "Height", f_height_en: "身高", p_height: "e.g. 165",
+    f_weight: "Weight", f_weight_en: "体重", p_weight: "e.g. 62",
+    f_albumin: "Albumin", f_albumin_en: "白蛋白", p_albumin: "e.g. 40",
+    hint_albumin: "Use g/L, not g/dL",
+    f_alp: "Alkaline Phosphatase (ALP)", f_alp_en: "碱性磷酸酶", p_alp: "e.g. 85",
+    hint_alp: "Use U/L, not kU/L",
+    btn_calc: "Calculate Risk", btn_reset: "Reset",
+    resultTitle: "Prediction Result", resultDesc: "Bilingual output; probability shown to 1 decimal percent, API raw value to 6 decimals.",
+    probLabel: "Predicted probability / 预测概率",
+    rawLabel: "API raw value / 接口原始值",
+    primaryLang: "English result", secondaryLang: "中文结果",
+    metrics: ["BMI (kg/m²)", "AAR (Alb/ALP)", "z score"],
+    apiDetails: "View API raw JSON / 查看接口原始 JSON",
+    placeholder: "Complete the form and click \"Calculate Risk\" to view the prediction.",
+    legendTitle: "Decision thresholds",
+    lg_high_t: "p ≥ 33% · DXA_PRIORITY", lg_high_d: "Prioritize DXA bone density testing",
+    lg_mid_t: "27% < p < 33% · BORDERLINE_REVIEW", lg_mid_d: "Borderline; physician review advised",
+    lg_low_t: "p ≤ 27% · NO_MODEL_PRIORITY", lg_low_d: "No DXA priority; routine follow-up",
+    footer: "For clinical decision support only; not a substitute for physician diagnosis. Manual review required outside the modeling range or under age 50.",
+    dataError: "Failed to load local static data. Please check model-data.json."
+  }
+};
+
+let lang = 'zh';
+let lastJson = null;
+
+function t(key) { return I18N[lang][key] || key; }
+
+function applyI18n() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.getElementById('btnZh').classList.toggle('active', lang === 'zh');
+  document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+  if (lastJson) renderResult(lastJson);
+  else renderPlaceholder();
+}
+
+function renderPlaceholder() {
+  const body = document.getElementById('resultBody');
+  body.innerHTML = '<div class="placeholder"><span class="mark">◌</span>' + escapeHtml(t('placeholder')) + '</div>';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderResult(data) {
+  lastJson = data;
+  const body = document.getElementById('resultBody');
+  const primaryText = lang === 'zh' ? data.messageZh : data.messageEn;
+  const secondaryText = lang === 'zh' ? data.messageEn : data.messageZh;
+  const primaryTag = lang === 'zh' ? t('primaryLang') : t('primaryLang');
+  const secondaryTag = lang === 'zh' ? t('secondaryLang') : t('secondaryLang');
+
+  let html = '<span class="pill state-' + escapeHtml(data.code) + '">' + escapeHtml(data.code) + '</span>';
+  if (data.applicable && data.probabilityPercent) {
+    html += '<div class="prob-block">'
+      + '<div class="prob-label">' + t('probLabel') + '</div>'
+      + '<div class="prob-value">' + escapeHtml(data.probabilityPercent) + '</div>'
+      + '<div class="prob-raw">' + t('rawLabel') + ': ' + escapeHtml(data.probability6) + '</div>'
+      + '</div>';
+  }
+  html += '<div class="message-box state-' + escapeHtml(data.code) + '">'
+    + '<div class="primary"><span class="lang-tag">' + primaryTag + '</span>' + escapeHtml(primaryText) + '</div>'
+    + '<div class="secondary"><span class="lang-tag">' + secondaryTag + '</span>' + escapeHtml(secondaryText) + '</div>'
+    + '</div>';
+
+  if (data.applicable) {
+    const vals = [data.bmi, data.aar, data.z];
+    html += '<div class="metrics">';
+    vals.forEach((v, idx) => {
+      html += '<div class="metric"><div class="k">' + t('metrics')[idx] + '</div><div class="v">'
+        + (v === null || v === undefined ? '—' : Number(v).toFixed(6)) + '</div></div>';
+    });
+    html += '</div>';
+  }
+  html += '<details class="raw-json"><summary>' + t('apiDetails') + '</summary><pre>'
+    + escapeHtml(JSON.stringify(data, null, 2)) + '</pre></details>';
+  body.innerHTML = html;
+}
+
+// Pure static mode: read the local JSON data file, with an embedded copy for file:// usage.
+let cachedModelData = null;
+async function loadModelData() {
+  if (cachedModelData) return cachedModelData;
+  try {
+    const res = await fetch('./model-data.json', { cache: 'no-store' });
+    if (res.ok) {
+      cachedModelData = await res.json();
+      return cachedModelData;
+    }
+  } catch (_) {
+    // Local file:// origins block fetch; use the embedded JSON copy below.
+  }
+  cachedModelData = JSON.parse(document.getElementById('model-data-fallback').textContent);
+  return cachedModelData;
+}
+
+function predictFromStaticData(payload, data) {
+  const c = data.coefficients, range = data.sampleRange,
+        check = data.validation, thr = data.thresholds, msg = data.messages;
+  const invalid = (reasonKey) => {
+    const r = msg.reasons[reasonKey];
+    return {
+      code: 'INVALID_INPUT', applicable: false, outOfRange: false,
+      probability: null, probability6: null, probabilityPercent: null, z: null, bmi: null, aar: null,
+      reason: reasonKey,
+      messageZh: msg.invalidInput.zh.replace('{reason}', r.zh),
+      messageEn: msg.invalidInput.en.replace('{reason}', r.en)
+    };
+  };
+  const name = String(payload.name || '').trim();
+  const num = k => { const v = String(payload[k] ?? '').trim(); return v === '' ? NaN : Number(v); };
+  const age = num('age'), height = num('height'), weight = num('weight'), albumin = num('albumin'), alp = num('alp');
+  const sex = ['1','male','m','男'].includes(String(payload.sex||'').toLowerCase()) ? 1
+            : ['0','female','f','女'].includes(String(payload.sex||'').toLowerCase()) ? 0 : NaN;
+  if (!name) return invalid('INVALID_NAME');
+  if (Object.values(payload).some(v => v === '' || v === null || v === undefined))
+    return invalid('MISSING_FIELD');
+  if (![age,height,weight,albumin,alp,sex].every(Number.isFinite))
+    return invalid('NOT_A_NUMBER');
+  const bmi = weight / Math.pow(height / 100, 2);
+  if (age <= 0 || height <= 0 || weight <= 0 || albumin <= 0 || alp <= 0 || bmi <= 0)
+    return invalid('NON_POSITIVE');
+  if (height < check.heightMinCm || height > check.heightMaxCm
+      || weight < check.weightMinKg || weight > check.weightMaxKg
+      || albumin <= check.albuminMinGL || albumin > check.albuminMaxGL
+      || alp < check.alpMinUL || alp > check.alpMaxUL)
+    return invalid('UNIT_ERROR');
+  if (age > check.ageMaxPlausible) return invalid('INVALID_AGE');
+  const aar = albumin / alp;
+  const z = c.intercept + c.age * age + c.sex * sex + c.bmi * bmi + c.lnAar * Math.log(aar);
+  const p = 1 / (1 + Math.exp(-z));
+  const r6 = x => Number(x.toFixed(6));
+  const prob6 = r6(p).toFixed(6), pct = (p * 100).toFixed(1) + '%';
+  if (age < range.ageMin) return {
+    code: 'AGE_NOT_APPLICABLE', applicable: false, outOfRange: false,
+    probability: null, probability6: null, probabilityPercent: null, z: r6(z), bmi: r6(bmi), aar: r6(aar),
+    reason: 'AGE_BELOW_50', messageZh: msg.AGE_NOT_APPLICABLE.zh, messageEn: msg.AGE_NOT_APPLICABLE.en
+  };
+  if (age > range.ageMax || bmi < range.bmiMin || bmi > range.bmiMax) return {
+    code: 'OUT_OF_RANGE', applicable: true, outOfRange: true,
+    probability: r6(p), probability6: prob6, probabilityPercent: pct, z: r6(z), bmi: r6(bmi), aar: r6(aar),
+    reason: 'OUT_OF_MODEL_RANGE', messageZh: msg.OUT_OF_RANGE.zh, messageEn: msg.OUT_OF_RANGE.en
+  };
+  const branchCode = p >= thr.dxaPriority ? 'DXA_PRIORITY'
+    : p > thr.noModelPriority ? 'BORDERLINE_REVIEW' : 'NO_MODEL_PRIORITY';
+  return {
+    code: branchCode, applicable: true, outOfRange: false,
+    probability: r6(p), probability6: prob6, probabilityPercent: pct,
+    z: r6(z), bmi: r6(bmi), aar: r6(aar), reason: 'WITHIN_MODEL_RANGE',
+    messageZh: msg[branchCode].zh, messageEn: msg[branchCode].en
+  };
+}
+
+document.getElementById('riskForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('name').value,
+    age: document.getElementById('age').value,
+    height: document.getElementById('height').value,
+    weight: document.getElementById('weight').value,
+    sex: document.getElementById('sex').value,
+    albumin: document.getElementById('albumin').value,
+    alp: document.getElementById('alp').value
+  };
+  try {
+    const data = await loadModelData();
+    renderResult(predictFromStaticData(payload, data));
+  } catch (err) {
+    renderResult({
+      code: 'INVALID_INPUT', applicable: false, outOfRange: false,
+      probability: null, probability6: null, probabilityPercent: null, z: null, bmi: null, aar: null,
+      reason: 'STATIC_DATA_UNAVAILABLE', messageZh: t('dataError'), messageEn: t('dataError')
+    });
+  }
+});
+
+document.getElementById('riskForm').addEventListener('reset', () => {
+  lastJson = null;
+  setTimeout(renderPlaceholder, 0);
+});
+document.getElementById('btnZh').addEventListener('click', () => { lang = 'zh'; applyI18n(); });
+document.getElementById('btnEn').addEventListener('click', () => { lang = 'en'; applyI18n(); });
+applyI18n();
+</script>
+</body>
+</html>

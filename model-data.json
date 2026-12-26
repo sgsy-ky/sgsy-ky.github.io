@@ -1,0 +1,65 @@
+{
+  "model": "Shao LumbarOsteoRisk Model",
+  "coefficients": {
+    "intercept": 0.66635,
+    "age": 0.05014,
+    "sex": -1.63741,
+    "bmi": -0.18782,
+    "lnAar": -0.86811
+  },
+  "sampleRange": {
+    "ageMin": 50,
+    "ageMax": 90,
+    "bmiMin": 15.8,
+    "bmiMax": 32.9
+  },
+  "validation": {
+    "ageMaxPlausible": 120,
+    "heightMinCm": 50,
+    "heightMaxCm": 260,
+    "weightMinKg": 20,
+    "weightMaxKg": 300,
+    "albuminMinGL": 8,
+    "albuminMaxGL": 80,
+    "alpMinUL": 10,
+    "alpMaxUL": 2000
+  },
+  "thresholds": {
+    "dxaPriority": 0.33,
+    "noModelPriority": 0.27
+  },
+  "messages": {
+    "invalidInput": {
+      "zh": "输入有误：{reason}。",
+      "en": "Invalid input: {reason}."
+    },
+    "reasons": {
+      "INVALID_NAME": { "zh": "请填写姓名", "en": "the patient name is required" },
+      "MISSING_FIELD": { "zh": "缺少必填字段", "en": "a required field is missing" },
+      "NOT_A_NUMBER": { "zh": "数值字段必须为有效数字或性别选择无效", "en": "numeric fields must be valid numbers and sex must be selected" },
+      "NON_POSITIVE": { "zh": "白蛋白、ALP、身高、体重及 BMI 均须大于 0", "en": "albumin, ALP, height, weight and BMI must all be > 0" },
+      "UNIT_ERROR": { "zh": "单位错误：身高须用 cm、体重须用 kg、白蛋白须用 g/L、ALP 须用 U/L", "en": "unit error: height in cm, weight in kg, albumin in g/L, ALP in U/L" },
+      "INVALID_AGE": { "zh": "年龄须为 1–120 之间的有效数字", "en": "age must be a valid number between 1 and 120" }
+    },
+    "AGE_NOT_APPLICABLE": {
+      "zh": "本模型仅适用于年龄≥50岁人群，当前不能据此生成双光子骨密度DXA优先级建议。",
+      "en": "This model is applicable only to individuals aged ≥50 years; a DXA prioritization recommendation cannot be generated based on the current input."
+    },
+    "OUT_OF_RANGE": {
+      "zh": "部分输入超出模型主要建模样本范围，概率仅供医生参考，请人工复核。",
+      "en": "Some inputs fall outside the main modeling sample range; the predicted probability is for physician reference only and requires manual review."
+    },
+    "DXA_PRIORITY": {
+      "zh": "预测概率 ≥ 33%。建议优先安排双光子骨密度DXA，并结合临床指征决定。。",
+      "en": "Predicted probability ≥ 33%: DXA is recommended to be prioritized, in conjunction with clinical indications."
+    },
+    "BORDERLINE_REVIEW": {
+      "zh": "预测概率介于 27% 与 33% 之间，模型不能给出明确的优先级区分。建议由医生结合骨折史、症状及其他危险因素复核。",
+      "en": "Predicted probability between 27% and 33% (borderline): and the model cannot provide a clear prioritization classification. A physician should review the result in conjunction with fracture history, symptoms, and other risk factors."
+    },
+    "NO_MODEL_PRIORITY": {
+      "zh": "预测概率 ≤ 27%，当前结果未触发模型优先检查建议，但不代表不需要双光子骨密度DXA。存在明确临床指征时仍应检查。",
+      "en": "Predicted probability ≤ 27%:  The current result does not trigger a model-based priority recommendation for examination, but this does not imply that DXA is not indicated. DXA should still be performed when there is a clear clinical indication."
+    }
+  }
+}
